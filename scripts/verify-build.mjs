@@ -1,0 +1,16 @@
+import assert from "node:assert/strict";
+import { readFile, access } from "node:fs/promises";
+const html = await readFile("dist/index.html", "utf8");
+assert.match(html, /Байнур/);
+assert.match(html, /Абсаматов/);
+assert.match(html, /<html lang="ru">/);
+assert.equal((html.match(/<article /g) ?? []).length, 6);
+assert.equal((html.match(/<h1/g) ?? []).length, 1);
+assert.doesNotMatch(html, /[?]{3,}|Vite \+ React|Hi, I'm Ali/);
+const ids = new Set([...html.matchAll(/\bid="([^"]+)"/g)].map(m => m[1]));
+for (const [, target] of html.matchAll(/href="#([^"]+)"/g)) assert.ok(ids.has(target), `Missing anchor: ${target}`);
+for (const [, file] of html.matchAll(/(?:src|href|content)="(\/(?:assets\/[^" ]+|favicon[^" ]+|apple-touch-icon.png|site.webmanifest|og-image.png))"/g)) await access(`dist${file}`);
+const structured = JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)[1]);
+assert.equal(structured.name, "Байнур Абсаматов");
+assert.equal(structured.sameAs[0], "https://github.com/bainur-5");
+console.log("Built HTML: Russian content, six projects, anchors, assets and structured data verified");
